@@ -13,14 +13,15 @@ import (
 )
 
 type ProjectOptions struct {
-	Name        string
-	ServiceName string
-	Replace     string
-	DB          string
-	Cache       string
-	MQ          string
-	Registry    string
-	Tracing     string
+	Name           string
+	ServiceName    string
+	Replace        string
+	GatewayReplace string
+	DB             string
+	Cache          string
+	MQ             string
+	Registry       string
+	Tracing        string
 }
 
 func GenerateProject(root string, opts ProjectOptions) error {
@@ -51,6 +52,18 @@ func GenerateProject(root string, opts ProjectOptions) error {
 	}
 	if opts.Replace == "" {
 		opts.Replace = detectLocalReplace(root, base)
+	}
+	if opts.GatewayReplace == "" && opts.Replace != "" {
+		frameworkDir := opts.Replace
+		if !filepath.IsAbs(frameworkDir) {
+			frameworkDir = filepath.Join(base, frameworkDir)
+		}
+		gatewayDir := filepath.Join(filepath.Dir(frameworkDir), "svcforge-gateway")
+		if _, err := os.Stat(filepath.Join(gatewayDir, "go.mod")); err == nil {
+			if rel, err := filepath.Rel(base, gatewayDir); err == nil {
+				opts.GatewayReplace = rel
+			}
+		}
 	}
 	files := map[string]string{
 		"go.mod":                             projectGoMod,
@@ -205,6 +218,11 @@ go 1.25.0
 require github.com/svcforge/service-forge v0.0.0
 
 replace github.com/svcforge/service-forge => {{ .Replace }}
+{{ end }}
+{{ if .GatewayReplace }}
+require github.com/svcforge/svcforge-gateway v0.0.0
+
+replace github.com/svcforge/svcforge-gateway => {{ .GatewayReplace }}
 {{ end }}
 `
 
@@ -388,7 +406,7 @@ import (
 	"github.com/svcforge/service-forge/adapters"
 	"github.com/svcforge/service-forge/core/app"
 	"github.com/svcforge/service-forge/core/config"
-	"github.com/svcforge/service-forge/transport/gateway"
+	"github.com/svcforge/svcforge-gateway/gateway"
 	"google.golang.org/grpc"
 )
 

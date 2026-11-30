@@ -75,6 +75,11 @@ require github.com/svcforge/service-forge v0.0.0
 replace github.com/svcforge/service-forge => ..
 ```
 
+When `svcforge-gateway` is checked out beside this repository, the generated
+project also gets a local replace for the gateway module. Projects using a
+published gateway need to pin its released version after that repository is
+published.
+
 To use a local framework checkout from another directory, pass its path explicitly:
 
 ```bash
@@ -539,7 +544,7 @@ Projects register custom plugins before the gateway module starts, then
 select them in config like any built-in:
 
 ```go
-import "github.com/svcforge/service-forge/transport/gateway/plugin"
+import "github.com/svcforge/svcforge-gateway/gateway/plugin"
 
 plugin.MustRegister("tenant-header", func(ctx plugin.BuildContext) (plugin.Plugin, error) {
 	tenant, err := ctx.Settings.String("tenant", "")
@@ -782,10 +787,14 @@ revision last during deployment or rollback if different revisions are started.
 
 ## Benchmarks
 
+Gateway implementation and benchmark programs live in the separate
+[`svcforge-gateway`](https://github.com/svcforge/svcforge-gateway) module. Run the commands below
+from that repository unless noted otherwise.
+
 Run standard Go benchmarks with allocation reporting:
 
 ```bash
-go test ./transport/gateway -run '^$' -bench . -benchmem
+cd ../svcforge-gateway && go test ./gateway -run '^$' -bench . -benchmem
 ```
 
 The gateway benchmarks cover configured REST/JSON to gRPC proxy calls in
@@ -818,15 +827,15 @@ envelope. The grpc-gateway example uses its standard response marshaler and a
 different response shape. The comparison applies to these Health implementations
 and this loopback setup.
 
-Reproduce with the programs under `examples/bench/`:
+Reproduce with the programs under `../svcforge-gateway/bench/`:
 
 ```bash
 export GOMAXPROCS=8
 # Start these in separate terminals, with the same GOMAXPROCS.
-go run ./examples/bench/backend
-go run ./examples/bench/svcforgegw
-go run ./examples/bench/svcforgegw -port 8082 -plugins core > core-access.log 2>&1
-go run ./examples/bench/grpcgatewaygw
+go run ./bench/backend
+go run ./bench/svcforgegw
+go run ./bench/svcforgegw -port 8082 -plugins core > core-access.log 2>&1
+go run ./bench/grpcgatewaygw
 
 # Warm up each endpoint for 2s, then repeat each command three times.
 wrk -t8 -c128 -d5s --latency -H "X-API-Key: bench-key" http://127.0.0.1:8080/api/health
@@ -856,7 +865,7 @@ microbenchmark uses a no-op logger. Concurrent time per operation measures
 aggregate benchmark progress. The wrk table reports client-observed latency.
 
 ```bash
-go test ./transport/gateway -run '^$' -bench . -benchmem -benchtime=500ms -count=10 -cpu=8 > bench.txt
+cd ../svcforge-gateway && go test ./gateway -run '^$' -bench . -benchmem -benchtime=500ms -count=10 -cpu=8 > bench.txt
 benchstat bench.txt
 ```
 
