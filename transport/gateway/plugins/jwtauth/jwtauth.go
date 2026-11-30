@@ -49,15 +49,15 @@ func Factory(ctx plugin.BuildContext) (plugin.Plugin, error) {
 	if opts.audience != "" {
 		parserOptions = append(parserOptions, jwt.WithAudience(opts.audience))
 	}
+	parser := jwt.NewParser(parserOptions...)
+	keyFunc := func(*jwt.Token) (any, error) { return opts.secret, nil }
 	return plugin.Plugin{Authentication: true, Handler: func(c *fiber.Ctx) error {
 		token, ok := extractToken(c, opts.header, opts.scheme)
 		if !ok {
 			return plugin.WriteError(c, sferrors.New(sferrors.CodeUnauthenticated, "missing bearer token"))
 		}
 		claims := jwt.MapClaims{}
-		parsed, err := jwt.ParseWithClaims(token, claims, func(*jwt.Token) (any, error) {
-			return opts.secret, nil
-		}, parserOptions...)
+		parsed, err := parser.ParseWithClaims(token, claims, keyFunc)
 		if err != nil || !parsed.Valid {
 			return plugin.WriteError(c, sferrors.New(sferrors.CodeUnauthenticated, "invalid token"))
 		}

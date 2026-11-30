@@ -49,6 +49,11 @@ func BenchmarkProxyPluginChainParallel(b *testing.B) {
 		headers map[string]string
 	}{
 		{name: "plugins=off"},
+		{name: "plugins=recovery", plugins: []config.GatewayPluginConfig{{Name: "recovery"}}},
+		{name: "plugins=access_log", plugins: []config.GatewayPluginConfig{{Name: "access_log"}}},
+		{name: "plugins=rate_limit", plugins: []config.GatewayPluginConfig{{Name: "rate_limit", Config: map[string]any{"max": 1 << 30, "window": "1m"}}}},
+		{name: "plugins=api_key", plugins: []config.GatewayPluginConfig{{Name: "api_key", Config: map[string]any{"keys": []any{"bench-key"}}}}, headers: map[string]string{"X-API-Key": "bench-key"}},
+		{name: "plugins=metrics", plugins: []config.GatewayPluginConfig{{Name: "metrics"}}},
 		{
 			name:    "plugins=core",
 			plugins: corePluginSpecs(),
