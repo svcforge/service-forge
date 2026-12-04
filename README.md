@@ -332,9 +332,9 @@ back to `round_robin`.
 
 ## WebSocket To gRPC Streaming
 
-A route can bridge a WebSocket connection to a bidirectional gRPC stream. Set
-`stream: bidi` and register a stream proxy that supplies the per-frame message
-types:
+A route can bridge a WebSocket connection to a bidirectional gRPC stream.
+Register a bidirectional stream proxy for the route's `rpc` to supply the
+per-frame message types. The gateway infers the mode from that registration.
 
 ```yaml
 gateway:
@@ -343,7 +343,6 @@ gateway:
       path: /ws/chat
       target: 127.0.0.1:9000
       rpc: /example.v1.Chat/Stream
-      stream: bidi
 ```
 
 ```go
@@ -368,9 +367,9 @@ directions independently and unblock each other on close.
 
 ## Server Streaming As SSE
 
-For one-way server streaming, set `stream: sse`. The route takes a single
-request (bound from body/query/path like a unary route) and relays each gRPC
-response message to the client as a Server-Sent Event:
+Register a server-streaming proxy for one-way streaming. The gateway takes
+a single request (bound from body/query/path like a unary route) and relays
+each gRPC response message to the client as a Server-Sent Event:
 
 ```yaml
 gateway:
@@ -379,7 +378,6 @@ gateway:
       path: /sse/feed
       target: 127.0.0.1:9000
       rpc: /example.v1.Feed/Stream
-      stream: sse
 ```
 
 ```go

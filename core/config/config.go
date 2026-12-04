@@ -60,16 +60,15 @@ type DynamicRoutesConfig struct {
 	ForwardClaims []ClaimForwardConfig  `yaml:"forward_claims" json:"forward_claims"`
 }
 type GatewayRouteConfig struct {
-	Name     string                `yaml:"name" json:"name"`
-	Method   string                `yaml:"method" json:"method"`
-	Path     string                `yaml:"path" json:"path"`
-	Service  string                `yaml:"service" json:"service"`
-	Target   string                `yaml:"target" json:"target"`
-	RPC      string                `yaml:"rpc" json:"rpc"`
+	Name           string                `yaml:"name" json:"name"`
+	Method         string                `yaml:"method" json:"method"`
+	Path           string                `yaml:"path" json:"path"`
+	Service        string                `yaml:"service" json:"service"`
+	Target         string                `yaml:"target" json:"target"`
+	RPC            string                `yaml:"rpc" json:"rpc"`
 	Timeout        time.Duration         `yaml:"timeout" json:"timeout"`
 	PoolSize       int                   `yaml:"pool_size" json:"pool_size"`
 	LoadBalance    string                `yaml:"load_balance" json:"load_balance"`
-	Stream         string                `yaml:"stream" json:"stream"`
 	Retry          *RetryConfig          `yaml:"retry" json:"retry"`
 	CircuitBreaker *CircuitBreakerConfig `yaml:"circuit_breaker" json:"circuit_breaker"`
 	ForwardClaims  []ClaimForwardConfig  `yaml:"forward_claims" json:"forward_claims"`

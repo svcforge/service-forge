@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -68,5 +69,29 @@ func mustWrite(t *testing.T, path, content string) {
 	}
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGatewayRouteNoLongerSerializesStream(t *testing.T) {
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "base.yaml"), "gateway:\n  routes:\n    - path: /feed\n      rpc: /test.Feed/Stream\n      stream: sse\n")
+	bundle, err := Load[struct{}](LoadOptions{ConfigDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := bundle.Core.Gateway.Routes
+	if len(routes) != 1 || routes[0].Path != "/feed" || routes[0].RPC != "/test.Feed/Stream" {
+		t.Fatalf("routes=%+v, want the configured route", routes)
+	}
+	b, err := json.Marshal(routes[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var encoded map[string]any
+	if err := json.Unmarshal(b, &encoded); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := encoded["stream"]; exists {
+		t.Fatalf("removed stream setting still serialized: %s", b)
 	}
 }
