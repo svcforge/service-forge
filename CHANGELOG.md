@@ -1,5 +1,15 @@
 # Service Forge changelog
 
+## v0.1.0-preview.4 — December 4, 2026
+
+- License Service Forge under Apache-2.0; see [LICENSE](LICENSE).
+- Keep the gateway in its own Go module and remove the obsolete static
+  gateway route `stream` field. Use the registered gRPC proxy type to
+  select unary, server-streaming SSE, or bidirectional WebSocket handling.
+  Remove old `stream` keys from static route configs.
+- Update to the licensed core version with
+  `go get github.com/svcforge/service-forge@v0.1.0-preview.4`.
+
 ## v0.1.0-preview.3 — November 26, 2026
 
 ### Protobuf route discovery

@@ -905,3 +905,7 @@ dedicated test instances:
 Each external adapter test is skipped when its variable is unset. Use
 `go test -race -count=1 -v ./adapters -run Integration` to see which adapter
 tests ran.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
