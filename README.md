@@ -38,7 +38,7 @@ Client -> REST/JSON Gateway -> gRPC Services -> Ports -> Adapters
 Install the current preview with Go 1.25 or later. See the [changelog](CHANGELOG.md) for release and upgrade details.
 
 ```bash
-go install github.com/svcforge/service-forge/cmd/svcforge@v0.1.0-preview.3
+go install github.com/svcforge/service-forge/cmd/svcforge@v0.1.0-preview.4
 ```
 
 While developing Service Forge locally, run the CLI from this repository:
@@ -93,7 +93,7 @@ the framework checkout. The version pin makes the generated project reproducible
 svcforge new demo
 cd demo
 buf generate
-go get github.com/svcforge/service-forge@v0.1.0-preview.3
+go get github.com/svcforge/service-forge@v0.1.0-preview.4
 go mod tidy
 ```
 
