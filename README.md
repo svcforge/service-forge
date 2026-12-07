@@ -76,9 +76,8 @@ replace github.com/svcforge/service-forge => ..
 ```
 
 When `svcforge-gateway` is checked out beside this repository, the generated
-project also gets a local replace for the gateway module. Projects using a
-published gateway need to pin its released version after that repository is
-published.
+project also gets a local replace for the gateway module. For a standalone
+project, use the published module versions below.
 
 To use a local framework checkout from another directory, pass its path explicitly:
 
@@ -87,18 +86,19 @@ svcforge new demo --replace /path/to/service-forge
 ```
 
 To create a project that uses the published preview, run these commands outside
-the framework checkout. The version pin makes the generated project reproducible.
+the framework checkout. Pin both published modules to the revisions used in the
+[Go quick start](https://svcforge.ghost-ai.com/guide/getting-started).
 
 ```bash
 svcforge new demo
 cd demo
 buf generate
-go get github.com/svcforge/service-forge@v0.1.0-preview.4
+go mod edit -require=github.com/svcforge/service-forge@v0.1.0-preview.4
+go mod edit -require=github.com/svcforge/svcforge-gateway@v0.0.0-20261204063012-2bea7bcff490
 go mod tidy
 ```
 
-Use the same versioned `go get` command to upgrade an existing project that
-resolves the framework from GitHub.
+For existing projects, update both module versions together and run your tests.
 
 ## Run The Generated Project
 
