@@ -23,6 +23,12 @@ type Runtime interface {
 	Get(key string) (any, bool)
 }
 
+// FailureReporter is an optional Runtime capability for fatal background errors.
+// Reporting must not block shutdown.
+type FailureReporter interface {
+	ReportFailure(error)
+}
+
 // Module is the lifecycle contract for runtime components.
 // A failed Init must release its own resources. After a successful Init, Stop
 // must release resources even if Start was skipped or failed.

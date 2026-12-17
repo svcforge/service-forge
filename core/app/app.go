@@ -19,13 +19,14 @@ import (
 type Option func(*Application)
 
 type Application struct {
-	cfg     *config.Config
-	logger  module.Logger
-	coreLog module.Logger
-	modules []module.Module
-	values  map[string]any
-	health  *health.Registry
-	mu      sync.RWMutex
+	cfg      *config.Config
+	logger   module.Logger
+	coreLog  module.Logger
+	modules  []module.Module
+	values   map[string]any
+	health   *health.Registry
+	failures chan error
+	mu       sync.RWMutex
 }
 
 func New(cfg *config.Config, opts ...Option) *Application {
@@ -37,11 +38,12 @@ func New(cfg *config.Config, opts ...Option) *Application {
 		"service", cfg.App.Name,
 	)
 	app := &Application{
-		cfg:     cfg,
-		logger:  logger,
-		coreLog: logger.With("source", "core", "component", "runtime"),
-		values:  map[string]any{},
-		health:  health.NewRegistry(),
+		cfg:      cfg,
+		logger:   logger,
+		coreLog:  logger.With("source", "core", "component", "runtime"),
+		values:   map[string]any{},
+		health:   health.NewRegistry(),
+		failures: make(chan error, 1),
 	}
 	for _, opt := range opts {
 		opt(app)
@@ -134,6 +136,17 @@ func (a *Application) stopModules(ctx context.Context, count int) error {
 	return stopErr
 }
 
+// ReportFailure wakes Run on the first fatal error, even during startup.
+func (a *Application) ReportFailure(err error) {
+	if err == nil {
+		return
+	}
+	select {
+	case a.failures <- err:
+	default:
+	}
+}
+
 func (a *Application) Run(ctx context.Context) (runErr error) {
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -155,6 +168,8 @@ func (a *Application) Run(ctx context.Context) (runErr error) {
 	}
 
 	select {
+	case err := <-a.failures:
+		return err
 	case <-ctx.Done():
 	case sig := <-quit:
 		a.coreLog.Info("received shutdown signal", "signal", sig.String())

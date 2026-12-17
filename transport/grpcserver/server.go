@@ -37,6 +37,7 @@ type Module struct {
 	registrar     registry.Registrar
 	serviceID     string
 	logger        module.Logger
+	reporter      module.FailureReporter
 }
 
 func NewModule(registers ...RegisterFunc) *Module {
@@ -53,6 +54,7 @@ func (m *Module) Name() string { return "transport.grpcserver" }
 
 func (m *Module) Init(ctx context.Context, app module.Runtime) error {
 	cfg := app.Config()
+	m.reporter, _ = app.(module.FailureReporter)
 	m.logger = app.Logger().With("source", "transport", "component", "grpcserver")
 	m.serviceName = cfg.App.Name
 	m.address = cfg.GRPC.ListenIP
@@ -112,6 +114,10 @@ func (m *Module) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	return m.start(ctx, listener)
+}
+
+func (m *Module) start(ctx context.Context, listener net.Listener) error {
 	if m.registrar != nil {
 		serviceID := fmt.Sprintf("%s-%s", m.serviceName, uuid.NewString())
 		registerAddr := m.registerIP
@@ -146,9 +152,17 @@ func (m *Module) Start(ctx context.Context) error {
 		m.logger.Info("grpc server listening", "address", config.Address(m.address, m.port))
 	}
 	go func() {
-		defer m.serving.Store(false)
-		if err := m.server.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) && m.logger != nil {
+		err := m.server.Serve(listener)
+		m.serving.Store(false)
+		m.health.SetServingStatus("", healthpb.HealthCheckResponse_NOT_SERVING)
+		if err == nil || errors.Is(err, grpc.ErrServerStopped) {
+			return
+		}
+		if m.logger != nil {
 			m.logger.Error("grpc server stopped serving", "error", err)
+		}
+		if m.reporter != nil {
+			m.reporter.ReportFailure(fmt.Errorf("%s serve: %w", m.Name(), err))
 		}
 	}()
 	return nil

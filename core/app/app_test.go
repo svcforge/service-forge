@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/svcforge/service-forge/core/module"
 )
@@ -62,5 +63,27 @@ func TestRunLifecycle(t *testing.T) {
 				t.Fatalf("steps = %v, want %v", steps, tt.want)
 			}
 		})
+	}
+}
+
+func TestRunBackgroundFailureAndCleanup(t *testing.T) {
+	failure := errors.New("background failure")
+	cleanup := errors.New("cleanup failure")
+	var steps []string
+	record := func(step string) { steps = append(steps, step) }
+	a := lifecycleModule{module.BaseModule{ModuleName: "a"}, record, "stop", cleanup}
+	b := lifecycleModule{module.BaseModule{ModuleName: "b"}, record, "", nil}
+	runtime := New(nil, WithModules(a, b))
+	runtime.ReportFailure(nil)
+	runtime.ReportFailure(failure)
+	runtime.ReportFailure(errors.New("secondary failure"))
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	err := runtime.Run(ctx)
+	if !errors.Is(err, failure) || !errors.Is(err, cleanup) {
+		t.Fatalf("Run = %v, want first failure and cleanup error", err)
+	}
+	if !slices.Equal(steps, []string{"init:a", "init:b", "start:a", "start:b", "stop:b", "stop:a"}) {
+		t.Fatalf("unexpected lifecycle: %v", steps)
 	}
 }
