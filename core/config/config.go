@@ -240,6 +240,8 @@ func Load[T any](opts LoadOptions) (*Bundle[T], error) {
 	if opts.Environment == "" {
 		opts.Environment = os.Getenv("APP_ENV")
 	}
+	// Explicit selectors take precedence over app.env, including template defaults.
+	selectedEnv := opts.Environment
 	if opts.Environment == "" {
 		opts.Environment = "development"
 	}
@@ -260,6 +262,14 @@ func Load[T any](opts LoadOptions) (*Bundle[T], error) {
 		path := filepath.Join(opts.ConfigDir, name)
 		if err := mergeFile(raw, path); err != nil && !os.IsNotExist(err) {
 			return nil, err
+		}
+	}
+
+	if selectedEnv != "" {
+		if value := raw["app"]; value == nil {
+			raw["app"] = map[string]any{"env": selectedEnv}
+		} else if app, ok := value.(map[string]any); ok {
+			app["env"] = selectedEnv
 		}
 	}
 

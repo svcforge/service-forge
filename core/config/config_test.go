@@ -95,3 +95,39 @@ func TestGatewayRouteNoLongerSerializesStream(t *testing.T) {
 		t.Fatalf("removed stream setting still serialized: %s", b)
 	}
 }
+
+func TestLoadEnvironment(t *testing.T) {
+	for _, tt := range []struct {
+		name, option, env, base, want string
+	}{
+		{"default", "", "", "", "development"},
+		{"yaml only", "", "", "staging", "staging"},
+		{"environment without yaml", "", "production", "", "production"},
+		{"environment overrides template", "", "production", "development", "production"},
+		{"option overrides environment", "staging", "production", "development", "staging"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("APP_ENV", tt.env)
+			dir := t.TempDir()
+			if tt.base != "" {
+				mustWrite(t, filepath.Join(dir, "base.yaml"), "app:\n  env: "+tt.base+"\n")
+			}
+			if tt.env != "" {
+				mustWrite(t, filepath.Join(dir, "envs", tt.want+".yaml"), "app:\n  name: selected\n")
+			}
+			bundle, err := Load[Config](LoadOptions{ConfigDir: dir, Environment: tt.option})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.env != "" && bundle.Core.App.Name != "selected" {
+				t.Error("wrong environment file loaded")
+			}
+			if bundle.Core.App.Env != tt.want {
+				t.Errorf("core environment = %q, want %q", bundle.Core.App.Env, tt.want)
+			}
+			if tt.env != "" && bundle.App.App.Env != tt.want {
+				t.Errorf("application environment = %q, want %q", bundle.App.App.Env, tt.want)
+			}
+		})
+	}
+}
